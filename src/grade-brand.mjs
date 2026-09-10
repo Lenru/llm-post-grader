@@ -134,15 +134,32 @@ function loadContext() {
   return parts.join("\n\n");
 }
 
-function loadRubric() {
-  const fp = join(CLIENTS_ROOT, BRAND, "brand", "post-rubric.md");
+/**
+ * A brand can grade its brand-account posts and its profile posts on
+ * different rubrics. Drafts named `brand_*` are scored on `post-rubric.md`;
+ * any other draft is scored on `post-rubric-profile.md` when the brand has
+ * that file, and on `post-rubric.md` when it does not. The split uses the
+ * filename convention every draft already follows, the same one the Threads
+ * skip below relies on.
+ */
+const RUBRIC_CACHE = new Map();
+function loadRubric(ref = "") {
+  const isBrandAccount = /(?:^|\/)brand_/.test(ref);
+  const profile = join(CLIENTS_ROOT, BRAND, "brand", "post-rubric-profile.md");
+  const fp = !isBrandAccount && existsSync(profile)
+    ? profile
+    : join(CLIENTS_ROOT, BRAND, "brand", "post-rubric.md");
+
+  if (RUBRIC_CACHE.has(fp)) return RUBRIC_CACHE.get(fp);
   if (!existsSync(fp)) {
     console.error(`No rubric at ${fp}. Grading without one would invent a standard.`);
     process.exit(1);
   }
   const raw = readFileSync(fp, "utf8");
   const version = raw.match(/^rubric_version:\s*(\S+)/m)?.[1] ?? null;
-  return { text: raw, version };
+  const loaded = { text: raw, version, path: fp };
+  RUBRIC_CACHE.set(fp, loaded);
+  return loaded;
 }
 
 /**
@@ -315,7 +332,6 @@ function gradeOne(args) {
 }
 
 async function main() {
-  const { text: rubric, version } = loadRubric();
   const context = loadContext();
 
   const { createClient } = await import("@supabase/supabase-js");
@@ -417,7 +433,7 @@ async function main() {
   if (skippedThreads.length) {
     console.log(`  skipped ${skippedThreads.length} threads post(s): this rubric is LinkedIn-shaped`);
   }
-  console.log(`${BRAND}: ${targets.length} post(s) to grade (rubric ${version ?? "unversioned"})`);
+  console.log(`${BRAND}: ${targets.length} post(s) to grade`);
   if (DRY_RUN) {
     for (const p of targets) console.log(`  would grade ${p.post_ref}`);
     return;
@@ -430,6 +446,7 @@ async function main() {
   if (APPROVED_ONLY && !REGRADE) {
     const scored = [];
     for (const p of targets) {
+      const { text: rubric, version } = loadRubric(p.post_ref);
       const g = gradeOne({ rubric, context, exemplars, body: p.body, ref: p.post_ref });
       if (!g) continue;
       scored.push({ ref: p.post_ref, ...g });
@@ -466,6 +483,7 @@ ${scored.length} post(s) the client approved: floor ${floor}, median ${median}, 
   if (COMPARE) {
     const deltas = [];
     for (const p of targets) {
+      const { text: rubric, version } = loadRubric(p.post_ref);
       const g = gradeOne({ rubric, context, exemplars, body: p.body, ref: p.post_ref });
       if (!g) continue;
       const d = g.overall - p.grade_overall;
@@ -484,6 +502,7 @@ mean drift ${mean.toFixed(1)} points, largest single gap ${worst}`);
 
   let done = 0, failed = 0;
   for (const p of targets) {
+    const { text: rubric, version } = loadRubric(p.post_ref);
     const g = gradeOne({ rubric, context, exemplars, body: p.body, ref: p.post_ref });
     if (!g) { failed += 1; continue; }
 
