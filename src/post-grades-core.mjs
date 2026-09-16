@@ -54,20 +54,38 @@ const BANDS = [
 // verbatim. 69 is the floor of his accepted work: it blocks the two genuinely
 // weak drafts and never blocks anything he has said yes to. Treat 80+ as the
 // "send this one first" signal, which is what the ranking is actually good for.
-// The Postiz pusher also lets `client_status: approved` override the bar outright,
-// because a score should never veto a post its client already accepted.
+// The Postiz pusher used to let `client_status: approved` override the bar
+// outright, on the principle that a score should never veto a post its client has
+// already accepted. That pusher is deleted (2026-09-16, Postiz retired), so THE
+// OVERRIDE NO LONGER EXISTS ANYWHERE. If a client-approved post ever gets blocked
+// by a score again, this is the behaviour to rebuild, in the Metricool path.
 //
 // The two numbers are NOT comparable: noah-finance is six unweighted dimensions
 // at 0-5, clinic is seven weighted out of 100. One global bar across both was
 // applying a single threshold to two different scales.
 //
-// Re-derive clinic's floor as the approved corpus grows:
+// Re-derive a brand's floor as its approved corpus grows:
 //   node brain/grade-brand.mjs --brand=clinic --approved
-// Changing either number is Noah's call, not a tuning knob.
+// Changing any of these numbers is Noah's call, not a tuning knob.
 export const PUBLISH_BAR = 88;
 
 const BRAND_BAR = {
   clinic: 69,
+  // client-b, derived 2026-09-14 the same way clinic's was, and signed off by
+  // Noah. It had no entry, so it silently inherited noah-finance's 88 while
+  // its own rubric v5 states that a good clean post "should land... roughly 80
+  // out of 100 overall". None of its posts had ever scored above 74, so nothing
+  // could ever schedule.
+  //
+  // The v5 grades on 2026-09-10, highest first: 74, 73, 70, 60, 48. 70 is the
+  // TIGHTEST threshold that passes all three pieces Noah has approved (74, 73,
+  // 70) and blocks the other two (60, 48). It lands one point off clinic's
+  // independently derived 69.
+  //
+  // Why 88 was unreachable rather than merely hard: two caps in the rubric took
+  // roughly 12 points before a word was written. Lifting those caps is the
+  // trigger to re-derive this.
+  "client-b": 70,
 };
 
 /** The bar for a brand, falling back to the global one. */
