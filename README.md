@@ -75,6 +75,6 @@ node src/grade-brand.mjs --brand=<your brand folder> --samples=1 --ref=<filename
 
 ## Provenance
 
-Taken out of the system I run day to day, with its git history kept: the first commit is from July 2026. I edited that history to take out client details and internal names, and replaced client names with placeholders. The "make it standalone" commit swaps the database and dashboard for plain folders so it runs anywhere.
+Taken out of the system I run day to day, with its git history kept: the first commit is from July 2026. I edited that history to take out client details and some internal names, and replaced client names with placeholders. The "make it standalone" commit swaps the database and dashboard for plain folders so it runs anywhere.
 
 MIT licensed.
